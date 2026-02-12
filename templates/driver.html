@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
+</head>
+
+<body style="text-align:center;margin-top:80px;font-family:Arial;">
+
+<h2>Driver Panel 🚚</h2>
+
+<input id="destination"
+placeholder="Search destination..."
+style="padding:12px;width:250px;"/>
+
+<div id="results"></div>
+
+<br><br>
+
+<button onclick="startTrip()" style="padding:20px;">
+START TRIP
+</button>
+
+<script>
+
+var socket = io();
+
+let destLat, destLng;
+
+
+// SEARCH LOCATION
+document.getElementById("destination")
+.addEventListener("input", async function(){
+
+let q = this.value;
+
+if(q.length < 3) return;
+
+let res =
+await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${q}`);
+
+let data = await res.json();
+
+let results = document.getElementById("results");
+
+results.innerHTML="";
+
+data.slice(0,5).forEach(place=>{
+
+let div = document.createElement("div");
+
+div.innerText = place.display_name;
+div.style.cursor="pointer";
+div.style.padding="5px";
+
+div.onclick = ()=>{
+
+destLat = place.lat;
+destLng = place.lon;
+
+document.getElementById("destination").value =
+place.display_name;
+
+results.innerHTML="";
+};
+
+results.appendChild(div);
+
+});
+
+});
+
+
+// START GPS
+function startTrip(){
+
+socket.emit("destination",{
+id:socket.id,
+destLat,
+destLng
+});
+
+navigator.geolocation.watchPosition(
+
+(pos)=>{
+
+socket.emit("send_location",{
+id:socket.id,
+lat:pos.coords.latitude,
+lng:pos.coords.longitude
+});
+
+},
+
+()=>alert("Allow location 😄"),
+
+{enableHighAccuracy:true}
+
+);
+
+}
+
+</script>
+
+</body>
+</html>

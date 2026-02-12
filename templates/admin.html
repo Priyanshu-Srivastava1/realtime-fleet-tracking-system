@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+
+#map{
+height:80vh;
+}
+
+#panel{
+height:20vh;
+background:#111;
+color:white;
+display:flex;
+justify-content:space-around;
+align-items:center;
+font-size:22px;
+}
+
+.box{
+background:#222;
+padding:15px 30px;
+border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="panel">
+
+<div class="box">Total Trucks: <span id="total">0</span></div>
+<div class="box">Moving: <span id="moving">0</span></div>
+<div class="box">Available: <span id="available">0</span></div>
+
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
+
+<script>
+
+var map = L.map('map').setView([20.5937,78.9629],5);
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+).addTo(map);
+
+var socket = io();
+
+let markers = {};
+
+
+// DRIVER LOCATION
+socket.on("receive_location",(data)=>{
+
+let lat = data.lat;
+let lng = data.lng;
+let id = data.id;
+
+if(markers[id]){
+
+markers[id].setLatLng([lat,lng]);
+
+}else{
+
+markers[id] =
+L.marker([lat,lng])
+.addTo(map)
+.bindPopup("Truck");
+
+}
+
+});
+
+
+// 🔥 GET STATS EVERY 3 SEC
+setInterval(()=>{
+
+socket.emit("get_stats");
+
+},3000);
+
+
+// UPDATE PANEL
+socket.on("stats_update",(data)=>{
+
+document.getElementById("total").innerText = data.total;
+document.getElementById("moving").innerText = data.moving;
+document.getElementById("available").innerText = data.available;
+
+});
+
+</script>
+
+</body>
+</html>
